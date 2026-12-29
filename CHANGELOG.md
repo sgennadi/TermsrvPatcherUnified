@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.10 — diagnostic hotfix candidate (unpublished)
+
+1. Fix Windows Server and Server Core read-only diagnostic collection; distinguish server release labels without changing the gateway schema.
+2. Separate local report preparation errors from delivery/receipt failures and display only allowlisted receipt messages.
+3. Reconcile unverified diagnostic and compatibility reports on events, manual dispatch and daily schedule, with bounded retry and duplicate prevention.
+4. Recover the missed 1.0.8 observation and flag version/hash conflicts and new hashes for review. Manual Windows Server observation [#95](https://github.com/sgennadi/TermsrvPatcherUnified/issues/95) is unverified and does not authorize changes.
+
+**Release status:** source candidate only. Tests on the fix PR passed, including an actual hosted Windows Server read-only collection test. Exact candidate CI, protected signing, and live authorized acceptance remain required; no new patch signatures or Windows Server Apply restrictions change. Latest public Stable remains 1.0.9.
+
 ## 1.0.9 — 2026-11-24 (Stable published)
 
 1. Refresh the compact DLL status automatically after completed local or protected SYSTEM Apply/Revert using the existing read-only inspection.

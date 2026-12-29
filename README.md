@@ -8,6 +8,8 @@ TermsrvPatcherUnified provides Windows Remote Desktop diagnostics, exact-signatu
 
 The signed release includes the updater trust hardening developed in 1.0.8 and the compact-window status refresh fix. The project signing identity is pinned by the updater; a self-signed certificate is not equivalent to Windows publisher trust or Microsoft endorsement.
 
+**Source version 1.0.10 — unpublished diagnostic hotfix candidate.** Read-only Windows Server reports now use the existing typed gateway schema, with distinct server labels and improved error messages. Repository imports reconcile reports daily and flag version/hash conflicts. The latest downloadable Stable is still 1.0.9; a protected signed QA build and acceptance are required before a new public release. Windows Server Apply restrictions remain unchanged.
+
 ## What's new in Stable 1.0.9
 
 1. Automatically refresh the compact DLL and recovery status after completed local or SYSTEM operations.
