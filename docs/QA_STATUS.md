@@ -1,3 +1,10 @@
+## 1.0.10 — diagnostic hotfix candidate (unpublished)
+
+- [PR #93](https://github.com/sgennadi/TermsrvPatcherUnified/pull/93): report reconciliation, recovery and version/hash review; all six checks passed.
+- [PR #94](https://github.com/sgennadi/TermsrvPatcherUnified/pull/94): read-only Windows Server diagnostic collection; [Windows CI](https://github.com/sgennadi/TermsrvPatcherUnified/actions/runs/52509533597) confirms actual hosted Windows Server read-only evidence and 31 offline Google gateway tests. This does not establish live report delivery or authorize Windows Server Apply.
+- Manually supplied [observation #95](https://github.com/sgennadi/TermsrvPatcherUnified/issues/95) was imported as a new hash for a known DLL version; it remains unverified.
+- Exact 1.0.10 candidate CI and protected signed QA artifact are pending. Use the existing protected signing smoke workflow with `retain_qa_package` enabled only after the candidate is reviewed and merged. Record real live diagnostics receipt and required authorized VM/recovery results before any publication. Do not reuse the version-specific 1.0.9 promotion workflow. Latest public Stable remains 1.0.9.
+
 ## 1.0.9 — published on 2026-11-24
 
 - [Public release](https://github.com/sgennadi/TermsrvPatcherUnified/releases/tag/v1.0.9) is Latest Stable (not a draft or prerelease), published 2026-11-24 13:17:35 UTC. Exact source: `edb8d5c34e14f039c808c496bb941c99d2a81470`.
