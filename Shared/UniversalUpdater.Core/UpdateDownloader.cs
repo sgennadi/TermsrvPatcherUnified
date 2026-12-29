@@ -66,7 +66,16 @@ public sealed class UpdateDownloader : IDisposable
                     await using (var destination = new FileStream(exePath, FileMode.CreateNew, FileAccess.Write,
                                      FileShare.None, 81920, FileOptions.Asynchronous))
                     {
-                        await source.CopyToAsync(destination, cancellationToken);
+                        var buffer = new byte[81920];
+                        long written = 0;
+                        int read;
+                        while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+                        {
+                            written += read;
+                            if (written > entry.Length)
+                                throw new InvalidDataException("ZIP entry exceeds its declared length.");
+                            await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                        }
                         await destination.FlushAsync(cancellationToken);
                     }
                     if (new FileInfo(exePath).Length != entry.Length)

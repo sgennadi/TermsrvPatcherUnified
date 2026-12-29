@@ -26,3 +26,7 @@ Backups/
 # Native NSudo stable archive is downloaded and verified by the release workflow.
 ThirdParty/NSudo/x64/NSudoDM.dll
 ThirdParty/NSudo/x64/NSudoDM.sha256
+
+# Python tooling cache
+__pycache__/
+*.py[cod]

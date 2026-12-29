@@ -95,8 +95,10 @@ internal static class DllCompatibilityIndex
         bool valid = obs.Valid && successes.Valid;
         bool consistent = string.Equals(current.DllVersion, host.DllVersion, StringComparison.OrdinalIgnoreCase);
         var observations = obs.Rows.Where(x =>
-            x[8] == current.Sha256 && x[7] == current.DllVersion).ToArray();
-        var sameEnvironment = observations.Count(x => x[4] == host.DisplayVersion &&
+            x[8] == current.Sha256 && (x[7] == current.DllVersion ||
+                (ReviewedDllIdentity.Matches(current.Sha256, current.DllVersion) &&
+                 ReviewedDllIdentity.Matches(x[8], x[7])))).ToArray();
+        var sameEnvironment = observations.Count(x => x[4] == DiagnosticEnvironment.ReportRelease(host) &&
             int.TryParse(x[5], NumberStyles.None, CultureInfo.InvariantCulture, out int build) &&
             build == host.Build &&
             int.TryParse(x[6], NumberStyles.None, CultureInfo.InvariantCulture, out int ubr) &&
@@ -167,7 +169,7 @@ internal static class DllCompatibilityIndex
             new("Anonymous diagnostic observations",
                 !obs.Valid ? "Unavailable" : observations.Length > 0 ? "Reported (unverified)" : "No exact match",
                 !obs.Valid ? "Bundled observations could not be read or validated." :
-                    observations.Length + " report(s) have this exact DLL version and SHA-256; " +
+                    observations.Length + " report(s) have this SHA-256 and a matching DLL version; " +
                     sameEnvironment + " also match this Windows release/build/UBR.",
                 "Diagnostic receipt is not proof of RDP functionality or a successful fix."),
             new("Self-reported successful fixes",

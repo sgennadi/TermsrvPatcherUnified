@@ -143,10 +143,20 @@ public partial class QuickApplyWindow : Window
             bool authorized = installed.CanOfferAutomaticApply &&
                 !plan.IsManual && result.os.Supported &&
                 SystemInfo.IsAdministrator() && NsudoDevilModeScope.IsBundled;
+            // Explain a disabled Apply when the DLL itself is eligible but the environment blocks it.
+            string? applyBlockedReason = !installed.CanOfferAutomaticApply ? null
+                : plan.IsManual ? "manual pattern mode is active"
+                : !result.os.Supported ? "this Windows edition is not supported for Apply (client x64 only)"
+                : !SystemInfo.IsAdministrator() ? "administrator rights are required (run elevated)"
+                : !NsudoDevilModeScope.IsBundled ? "NSudo is not bundled in this build (run scripts/prepare-nsudo.ps1)"
+                : null;
+            if (applyBlockedReason is not null)
+                AuditLog.Append("Apply disabled: " + applyBlockedReason);
             QuickApplyButton.IsEnabled = authorized;
             QuickRevertButton.IsEnabled = installed.CanOfferAutomaticRevert &&
                 SystemInfo.IsAdministrator() && NsudoDevilModeScope.IsBundled;
             QuickStatusText.Text = authorized ? "Apply: available (confirmation required)" :
+                applyBlockedReason is not null ? "Apply unavailable: " + applyBlockedReason :
                 installed.CanOfferAutomaticRevert ? "Revert: available (confirmation required)" :
                 installed.Kind == InstalledDllKind.Unknown
                     ? "Automatic modification unavailable — inspect Advanced"
