@@ -88,6 +88,10 @@ def check_acceptance(comment):
             and lines[4].startswith("Evidence: ")
             and len("\n".join(lines[4:]).strip()) >= 35,
             "Missing exact candidate-bound acceptance and recovery evidence.")
+    # Reject unfilled template placeholders such as "[actual OS build and test results]".
+    require(not re.search(r"\[[^\]\n]*\]|<[^>\n]+>|\b(TBD|TODO|XXX)\b",
+                          "\n".join(lines[4:]), re.IGNORECASE),
+            "Acceptance evidence still contains an unfilled placeholder.")
     require(str(comment.get("created_at", "")) >= "2026-11-24T11:43:03Z",
             "Acceptance predates the retained candidate.")
 
@@ -293,6 +297,9 @@ def selftest():
         rejects(lambda: check_acceptance(bad))
     bad = copy.deepcopy(comment)
     bad["body"] = bad["body"].replace(CANDIDATE, "0" * 40)
+    rejects(lambda: check_acceptance(bad))
+    bad = copy.deepcopy(comment)
+    bad["body"] = "\n".join(ACCEPTANCE + ["Evidence: [actual OS build and test results]"])
     rejects(lambda: check_acceptance(bad))
     artifact = {"id": ARTIFACT_ID, "name": "signed-qa-" + CANDIDATE,
                 "expired": False, "size_in_bytes": ARTIFACT_SIZE,

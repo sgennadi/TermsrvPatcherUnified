@@ -277,7 +277,12 @@ internal static class IsolatedApplyExecutor
         }
         finally
         {
-            try { DeleteScheduledTask(id); } catch { }
+            try { DeleteScheduledTask(id); }
+            catch (Exception ex)
+            {
+                // An orphaned SYSTEM task would otherwise stay unnoticed.
+                AuditLog.Append("WARNING: scheduled task cleanup failed; task=" + id + "; " + ex.GetType().Name);
+            }
         }
     }
 
@@ -393,7 +398,7 @@ internal static class IsolatedApplyExecutor
         finally
         {
             try { DeleteScheduledTask(id); }
-            catch { /* A stale one-shot task is harmless: lock prevents re-execution. */ }
+            catch (Exception ex) { AuditLog.Append("WARNING: scheduled task cleanup failed; task=" + id + "; " + ex.GetType().Name); }
         }
     }
 
@@ -466,7 +471,7 @@ internal static class IsolatedApplyExecutor
         finally
         {
             try { DeleteScheduledTask(id); }
-            catch { /* The one-shot lock blocks re-execution. */ }
+            catch (Exception ex) { AuditLog.Append("WARNING: scheduled task cleanup failed; task=" + id + "; " + ex.GetType().Name); }
         }
     }
 
@@ -870,7 +875,11 @@ internal static class IsolatedApplyExecutor
         }
         catch
         {
-            try { if (File.Exists(destination)) File.Delete(destination); } catch { }
+            try { if (File.Exists(destination)) File.Delete(destination); }
+            catch (Exception cleanup)
+            {
+                AuditLog.Append("WARNING: staged executor cleanup failed; " + cleanup.GetType().Name);
+            }
             throw;
         }
     }
@@ -935,7 +944,11 @@ internal static class IsolatedApplyExecutor
             try { ((dynamic)registered).Run(null); }
             catch
             {
-                try { ((dynamic)folder).DeleteTask(taskName, 0); } catch { }
+                try { ((dynamic)folder).DeleteTask(taskName, 0); }
+                catch (Exception cleanup)
+                {
+                    AuditLog.Append("WARNING: failed to delete unstarted protected task; " + cleanup.GetType().Name);
+                }
                 throw;
             }
         }

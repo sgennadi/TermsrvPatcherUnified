@@ -21,9 +21,15 @@ D = Path("data/diagnostic-observations.csv")
 S = Path("data/successful-fixes.csv")
 O = Path("data/offline-fixes.csv")
 R = Path("data/diagnostic-review.csv")
+# Operator compared FileVersion and fixed PE fields for #95 / #97.
+# Never derive this association from anonymous reports alone.
+VERSION_FIELDS = {
+    "cf8e1a0cf10758b88304b5f71a7ff6e582206ad683a896fa056c7c3550950533":
+        ("10.0.26100.6725", "10.0.26100.7309"),
+}
 MAX_ROWS = 20000
 REVIEW_COLUMNS = ("dll_version", "dll_sha256", "issue_numbers", "observations",
-                  "review_status", "verification")
+                  "review_status", "verification", "file_version", "pe_version")
 
 
 def dump_csv(columns, rows):
@@ -76,7 +82,10 @@ def build_review(observations, successful, offline_rows):
         versions_by_hash[h].add(v)
     result = []
     for (v, h), numbers in sorted(grouped.items()):
-        if len(versions_by_hash[h]) > 1:
+        fields = VERSION_FIELDS.get(h, ("", ""))
+        if fields[0] and versions_by_hash[h] == set(fields):
+            status = "DISTINCT_VERSION_FIELDS"
+        elif len(versions_by_hash[h]) > 1:
             status = "VERSION_HASH_CONFLICT"
         elif (v, h) in success_pairs:
             status = "EXACT_REPORTED_SUCCESS"
@@ -87,7 +96,7 @@ def build_review(observations, successful, offline_rows):
         else:
             status = "UNSEEN_VERSION"
         result.append(dict(zip(REVIEW_COLUMNS, (v, h, "|".join(map(str, sorted(numbers))),
-                           len(numbers), status, "unverified"))))
+                           len(numbers), status, "unverified", *fields))))
     return dump_csv(REVIEW_COLUMNS, result)
 
 
@@ -167,6 +176,13 @@ def self_test():
                       (a,h2):"EXACT_REPORTED_SUCCESS",(a,h3):"KNOWN_VERSION_NEW_HASH",
                       (c,h4):"UNSEEN_VERSION"}
     assert "EXACT_OFFLINE_ONLY" in build_review([obs(c,h4,5)], [], [fix(c,h3,h4)])
+    digest, (text, pe) = next(iter(VERSION_FIELDS.items()))
+    sample = [obs(text, digest, 95), obs(pe, digest, 97)]
+    rows = read_csv(build_review(sample, [], []), REVIEW_COLUMNS)
+    assert len(rows) == 2 and all(r["review_status"] == "DISTINCT_VERSION_FIELDS" and
+        r["file_version"] == text and r["pe_version"] == pe and
+        r["verification"] == "unverified" for r in rows)
+    assert build_review(sample + [obs(c, digest, 98)], [], []).count("VERSION_HASH_CONFLICT") == 3
     row = {"key":"x","report_count":"2"}
     preserve_counts([row], [row], ("key",))
     try:
