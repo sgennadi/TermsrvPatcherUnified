@@ -26,13 +26,31 @@ internal sealed record DiagnosticEnvironment(
         VersionPattern.IsMatch(DllVersion ?? "") &&
         HashPattern.IsMatch(DllSha256 ?? "");
 
+    // Diagnostic eligibility is independent of protected Apply eligibility.
+    // Preserve client labels and distinguish server observations within the
+    // existing strictly typed release field; no new payload fields are needed.
+    internal static string? ReportRelease(WindowsDetails os)
+    {
+        if (!ReleasePattern.IsMatch(os.DisplayVersion ?? ""))
+            return null;
+        string? release = os.InstallationType?.ToUpperInvariant() switch
+        {
+            "CLIENT" => os.DisplayVersion,
+            "SERVER" => "Server-" + os.DisplayVersion,
+            "SERVER CORE" => "ServerCore-" + os.DisplayVersion,
+            _ => null
+        };
+        return release is not null && ReleasePattern.IsMatch(release) ? release : null;
+    }
+
     internal static DiagnosticEnvironment? TryRead()
     {
         if (!OperatingSystem.IsWindows()) return null;
         try
         {
             var os = SystemInfo.Read();
-            if (os.InstallationType != "Client" || os.DllVersion is "Unknown" or "Missing")
+            string? release = ReportRelease(os);
+            if (release is null || os.DllVersion is "Unknown" or "Missing")
                 return null;
             // Open the installed DLL ONLY for a read-only digest. A source file
             // may change during servicing: require stable length and mtime.
@@ -60,7 +78,7 @@ internal sealed record DiagnosticEnvironment(
                 return null;
             string numericVersion = string.Join(".", stamp.FileMajorPart, stamp.FileMinorPart,
                 stamp.FileBuildPart, stamp.FilePrivatePart);
-            var data = new DiagnosticEnvironment(os.DisplayVersion, os.Build, os.Ubr,
+            var data = new DiagnosticEnvironment(release, os.Build, os.Ubr,
                 numericVersion, hash);
             return data.Valid ? data : null;
         }

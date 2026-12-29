@@ -134,6 +134,7 @@ public partial class DiagnosticsWindow
             return;
         publishing = true;
         Uri? confirmedIssueToClose = null;
+        bool requestStarted = false;
         GoogleButton.IsEnabled = false;
         PreviewDirectButton.IsEnabled = false;
         SaveButton.IsEnabled = false;
@@ -159,6 +160,7 @@ public partial class DiagnosticsWindow
             }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using var client = new GoogleAppsScriptReportClient();
+            requestStarted = true;
             Uri issue = await client.SendAsync(reportingSettings.GoogleAppsScriptUrl,
                 outgoing, payload, timeout.Token);
             googleConfirmed = true;
@@ -173,9 +175,22 @@ public partial class DiagnosticsWindow
                                    InvalidOperationException or OperationCanceledException or
                                    JsonException or ArgumentException or IOException)
         {
-            GoogleStatus.Text = "Delivery not confirmed (" + ex.GetType().Name +
-                "). Check GitHub Issues before sending again.";
-            Status.Text = "No automatic retry. The patch or restore was not affected.";
+            if (!requestStarted)
+            {
+                GoogleStatus.Text =
+                    "Report was not sent. Windows/DLL evidence or the report could not be prepared.";
+                Status.Text = "No network request was made. Use Preview details to check the report.";
+            }
+            else
+            {
+                // Only the receipt client's locally composed messages may be
+                // shown verbatim; never display arbitrary exception messages.
+                GoogleStatus.Text = ex is GoogleReportReceiptException receipt
+                    ? receipt.Message
+                    : "Delivery not confirmed (" + ex.GetType().Name +
+                      "). Check GitHub Issues before sending again.";
+                Status.Text = "No automatic retry. The patch or restore was not affected.";
+            }
         }
         finally
         {

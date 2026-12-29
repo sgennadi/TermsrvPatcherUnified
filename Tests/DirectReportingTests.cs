@@ -114,6 +114,57 @@ internal static class DirectReportingTests
                 "built-in executable resource is present");
         }
 
+        // Read-only evidence must include Windows Server without changing
+        // the desktop-only protected Apply policy or the payload allowlist.
+        var server = new WindowsDetails("Windows Server", "24H2", 26100, 7462,
+            "Server", true, "unused-in-label-test", "10.0.26100.6725");
+        Verify(DiagnosticEnvironment.ReportRelease(server) == "Server-24H2" &&
+               DiagnosticEnvironment.ReportRelease(server with { InstallationType = "Server Core" }) ==
+                   "ServerCore-24H2" &&
+               DiagnosticEnvironment.ReportRelease(server with { InstallationType = "Client" }) ==
+                   "24H2" &&
+               DiagnosticEnvironment.ReportRelease(server with { InstallationType = "Unknown" }) is null &&
+               DiagnosticEnvironment.ReportRelease(server with { DisplayVersion = "bad label" }) is null &&
+               !server.Supported,
+            "server reporting labels are distinct; protected Apply remains disabled");
+        var serverPayload = DiagnosticsBridge.PrepareDirect(
+            new DiagnosticsBridge.DiagnosticDraft("Application", "USER_REPORT", "MANUAL", "PRIVATE"),
+            new DiagnosticEnvironment("Server-24H2", 26100, 7462,
+                "10.0.26100.6725", new string('a', 64)));
+        using (var serverDoc = JsonDocument.Parse(GoogleAppsScriptReportClient.BuildSubmission(serverPayload)))
+        {
+            var e = serverDoc.RootElement.GetProperty("event");
+            Verify(e.GetProperty("windows_release").GetString() == "Server-24H2" &&
+                   e.GetProperty("windows_build").GetInt32() == 26100 &&
+                   e.GetProperty("windows_ubr").GetInt32() == 7462 &&
+                   e.GetProperty("dll_version").GetString() == "10.0.26100.6725" &&
+                   !e.TryGetProperty("installation_type", out _),
+                "server observation uses existing exact typed fields");
+        }
+
+        // On the hosted Windows Server runner exercise the real read-only
+        // collector against its installed DLL, with no network submission.
+        if (OperatingSystem.IsWindows() &&
+            string.Equals(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), "true",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            var actual = SystemInfo.Read();
+            if (actual.InstallationType.Equals("Server", StringComparison.OrdinalIgnoreCase) ||
+                actual.InstallationType.Equals("Server Core", StringComparison.OrdinalIgnoreCase))
+            {
+                var evidence = DiagnosticEnvironment.TryRead();
+                Verify(evidence is not null && evidence.Valid && !actual.Supported &&
+                       evidence.WindowsRelease == DiagnosticEnvironment.ReportRelease(actual) &&
+                       evidence.WindowsBuild == actual.Build &&
+                       evidence.WindowsUbr == actual.Ubr,
+                    "real Windows Server DLL evidence is collected, but Apply stays unsupported");
+                using var dll = File.OpenRead(actual.DllPath);
+                Verify(evidence!.DllSha256 == Convert.ToHexStringLower(SHA256.HashData(dll)),
+                    "server diagnostic hash matches independent read-only digest");
+                Console.WriteLine("PASS: actual Windows Server read-only report evidence.");
+            }
+        }
+
         var payload = Example();
         string body = GoogleAppsScriptReportClient.BuildSubmission(payload);
         Verify(!body.Contains("PRIVATE MACHINE NAME", StringComparison.Ordinal) &&
@@ -307,7 +358,7 @@ internal static class DirectReportingTests
                 _ = client.SendCompatibilityAsync(deployed, unified.Compatibility.Json,
                     unified.Compatibility).GetAwaiter().GetResult();
             }
-            catch (InvalidOperationException ex)
+            catch (GoogleReportReceiptException ex)
             {
                 rejected = ex.Message.Contains("Google receiver rejected", StringComparison.Ordinal) &&
                     ex.Message.Contains("Manage deployments", StringComparison.Ordinal);
