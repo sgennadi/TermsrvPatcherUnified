@@ -8,6 +8,12 @@ using UniversalDiagnostics.Transport;
 
 namespace TermsrvPatcherUnified.Core;
 
+// Contains only locally composed, allowlisted receipt error messages.
+internal sealed class GoogleReportReceiptException : InvalidOperationException
+{
+    internal GoogleReportReceiptException(string message) : base(message) { }
+}
+
 /// <summary>
 /// Explicitly user-approved, anonymous-to-GitHub reporting through a pinned
 /// Google Apps Script Web App deployment. No local queue, GitHub token,
@@ -127,7 +133,7 @@ internal sealed class GoogleAppsScriptReportClient : IDisposable
         CancellationToken cancellationToken = default, bool requireCommentReceipt = false)
     {
         if (response.StatusCode != HttpStatusCode.OK)
-            throw new InvalidOperationException(
+            throw new GoogleReportReceiptException(
                 "Reporting service did not confirm delivery (HTTP " +
                 (int)response.StatusCode + "). Check GitHub Issues before retrying.");
         if (response.Content.Headers.ContentLength is > MaxConfirmationBytes)
@@ -172,7 +178,7 @@ internal sealed class GoogleAppsScriptReportClient : IDisposable
                 "temporarily_unavailable" => "The reporting service is temporarily unavailable.",
                 _ => "The reporting service could not confirm receipt."
             };
-            throw new InvalidOperationException(
+            throw new GoogleReportReceiptException(
                 userMessage + " Check GitHub Issues before sending again.");
         }
 

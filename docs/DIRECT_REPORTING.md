@@ -27,3 +27,21 @@ The deployed Google URL was supplied by the repository owner. The GitHub token i
 The existing Google receiver has a new optional `termsrv-compatibility/v1` schema, separate from the original `universal-diagnostics/v1`. The user can review the exact JSON before consenting to public GitHub Issue #1 publication. The gateway uses its server-side token to create a comment, not a diagnostic Issue. The existing `issue_comment` workflow validates and aggregates `termsrv-success/v2` and `termsrv-offline/v1` separately as **UNVERIFIED** metadata. The client verifies the returned `issue_url` and `comment_url` reference Issue #1. No token, file path or machine identifier is sent from the PC.
 
 **Owner action required:** replace the deployed Apps Script source with [Code.gs](../integrations/google-apps-script/Code.gs) and use **Manage deployments > Edit > New version > Deploy** to keep the existing `/exec` URL. The source repository cannot change the Google deployment automatically. Before redeployment, new compatibility reports are not confirmed, even though the original diagnostic Issue pathway may work. Tests are offline/mocked; no test comments are posted to GitHub.
+
+
+## Windows Server read-only diagnostics
+
+The 1.0.9 release was unable to prepare a report on Windows Server because its
+local evidence collector rejected non-client installation types. The corrected
+source accepts Client, Server and Server Core for read-only evidence collection.
+Client release labels remain unchanged; Server and Server Core use
+`Server-24H2` and `ServerCore-24H2` (or their corresponding release values)
+inside the existing validated release field. The gateway schema stays unchanged.
+Unknown or malformed installation metadata still fails closed. SHA-256 is computed
+read-only with the original stable-file checks. Reports remain explicit opt-in,
+public, unverified observations; no server-side Apply, Revert, Auto Reapply or
+licensing policy is enabled by reporting. Preparation failures state that no
+network request was made; receipt failures surface only allowlisted messages.
+The Windows CI tests exercise real read-only collection on a hosted Server runner,
+and the Apps Script tests use fake HTTP only. A new EXE is needed to deliver this
+client-side fix; the deployed 1.0.9 release is unchanged.

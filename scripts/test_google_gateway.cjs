@@ -171,6 +171,15 @@ eq(post({...diagnostic, id:crypto.randomUUID(), project:'sgennadi/Microsoft365Au
    'invalid_evidence', 'foreign project payload rejected');
 eq(githubPosts.length, 3, 'foreign project cannot create GitHub issues');
 
+// Server observations use the existing release field, not a new schema.
+receipt = post({...diagnostic, id: crypto.randomUUID(), windows_release: 'Server-24H2',
+  windows_build: 26100, windows_ubr: 7462, dll_version: '10.0.26100.6725'});
+truth(receipt.ok && receipt.issue_url.endsWith('/issues/502'),
+  'Windows Server observation accepted without changing gateway schema');
+truth(githubPosts.at(-1).body.body.includes('- Windows release: Server-24H2'),
+  'Windows Server label remains distinguishable in public diagnostics');
+eq(githubPosts.length, 4, 'server report uses only the diagnostic Issue route');
+
 const beforeMissingPat = githubPosts.length;
 properties.delete('GITHUB_ISSUES_TOKEN');
 eq(post(compat('successful_apply', initialBody)).error, 'not_configured',
