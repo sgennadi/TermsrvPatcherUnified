@@ -71,6 +71,14 @@ internal sealed record InstalledDllStatus(
                     : "Automatic Apply may be offered only after the normal administrator, signature and safety checks.",
                 true, false);
 
+        if (plan.State == PatchState.Unsupported && recovery is null &&
+            plan.Description == "Unsupported target/OS. No modification permitted." &&
+            ReviewedDllIdentity.Matches(plan.OriginalSha256, plan.FileVersion))
+            return Unknown(
+                "FileVersion 10.0.26100.6725 | PE 10.0.26100.7309. SHA-256 matches the reviewed file. Apply is disabled on this OS.",
+                recoveryInspectionFailed ? "Revert: NOT VERIFIED (recovery check failed)" :
+                    "Revert: UNAVAILABLE") with { Headline = "DLL HASH VERIFIED / PATCH UNTESTED" };
+
         string reason = plan.State switch
         {
             PatchState.Ambiguous => "Overlapping, repeated or conflicting signatures; current status cannot be determined safely.",
@@ -87,4 +95,14 @@ internal sealed record InstalledDllStatus(
         new(InstalledDllKind.Unknown, "DLL STATUS: UNKNOWN", reason, recovery,
             "No automatic modification or Revert is authorized by this status. Review Advanced signature evidence.",
             false, false);
+}
+
+// Operator compared both version fields on the same file (#95 and #97).
+// Display only. No signature, publisher or patch trust is inferred.
+internal static class ReviewedDllIdentity
+{
+    internal const string Digest = "cf8e1a0cf10758b88304b5f71a7ff6e582206ad683a896fa056c7c3550950533";
+    internal static bool Matches(string digest, string version) =>
+        string.Equals(digest, Digest, StringComparison.OrdinalIgnoreCase) &&
+        version is "10.0.26100.6725" or "10.0.26100.6725 (WinBuild.160101.0800)" or "10.0.26100.7309";
 }

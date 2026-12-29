@@ -54,6 +54,18 @@ internal static class DllCompatibilityTests
             "safe text warns that compatibility index cannot modify DLL");
         var signature = new PatchPlan(PatchState.Ready, "synthetic", "Generic",
             @"C:\Windows\System32\termsrv.dll", current.DllVersion, sha, [], null);
+        var serverFile = signature with {
+            State = PatchState.Unsupported, OriginalSha256 = ReviewedDllIdentity.Digest,
+            Description = "Unsupported target/OS. No modification permitted.",
+            FileVersion = "10.0.26100.6725 (WinBuild.160101.0800)" };
+        var status = InstalledDllStatus.FromEvidence(serverFile, null);
+        Verify(status.Headline == "DLL HASH VERIFIED / PATCH UNTESTED" &&
+            !status.CanOfferAutomaticApply && !status.CanOfferAutomaticRevert &&
+            status.Evidence.Contains("7309"), "reviewed hash identifies file only");
+        Verify(InstalledDllStatus.FromEvidence(serverFile with { OriginalSha256 = sha }, null)
+            .Headline == "DLL STATUS: UNKNOWN" &&
+            InstalledDllStatus.FromEvidence(serverFile with { FileVersion = "10.0.26100.9999" }, null)
+            .Headline == "DLL STATUS: UNKNOWN", "unreviewed evidence remains unknown");
         var pattern = DllCompatibilityIndex.Analyze(current, host,
             observations, successes, firstSeen, null, signature);
         Verify(pattern.Rows.Single(x => x.Check == "Embedded signature").Status ==
