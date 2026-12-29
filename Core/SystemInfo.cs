@@ -9,8 +9,8 @@ public sealed record WindowsDetails(string Name, string DisplayVersion, int Buil
     string InstallationType, bool Is64Bit, string DllPath, string DllVersion)
 {
     // Desktop Windows only. Servers already have licensed RDS facilities.
-    public bool Supported => InstallationType.Equals("Client", StringComparison.OrdinalIgnoreCase)
-        && Is64Bit && Build >= 19041 && Environment.OSVersion.Platform == PlatformID.Win32NT;
+        public bool Supported => InstallationType.Equals("Client", StringComparison.OrdinalIgnoreCase)
+        && Is64Bit && Build >= 19041 && Environment
 
     public string Display => $"{Name} {DisplayVersion} (build {Build}.{Ubr})";
 }
