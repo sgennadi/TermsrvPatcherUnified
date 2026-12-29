@@ -48,6 +48,7 @@ jobs:
           python scripts/record_offline_fix.py --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/record_diagnostic_observation.py --self-test
+          python scripts/reconcile_diagnostic_reports.py --self-test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Parse disabled release publishers and signing script (read-only)
         shell: pwsh
