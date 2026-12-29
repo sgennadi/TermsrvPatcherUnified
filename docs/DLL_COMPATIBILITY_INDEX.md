@@ -50,3 +50,26 @@ The new `termsrv-compatibility/v1` envelope has exactly six fields: `schema`, ra
 **Deployment:** the source change on GitHub does not update a running Apps Script deployment. The owner must save the new `integrations/google-apps-script/Code.gs` and choose **Deploy > Manage deployments > Edit > New version > Deploy** for the existing endpoint. The current deployed endpoint may still reject this new report schema until that is done. The operator separately confirmed an approved Google-to-GitHub delivery to Issues #46 and #1 and a successful-fixes.csv entry on 2026-11-11; automated tests themselves do not submit live public reports.
 
 A completed one-shot SYSTEM Apply may offer a reviewed report after the GUI reconnects, but only when persisted request/status evidence and the current installed DLL SHA-256 verify the same completed job. Reopening never reruns Apply. Scheduled Windows Update Auto Reapply shows no interactive prompts and reports only after separate protected consent. The embedded index still refreshes only in a new EXE build.
+
+## Repository-side diagnostics reconciliation
+
+Both report collectors now reconcile the complete bounded public issue and Issue #1
+comment collections, using the existing strict parsers, on relevant events or manual
+dispatch. The diagnostic workflow also runs daily. Both workflows share a concurrency
+group; a rejected push is retried against fresh main, without force-pushing.
+A repeated run cannot inflate compatibility counts. The system and offline reports
+remain separate. Previously collected compatibility evidence that is absent from the
+current source causes a review-required failure rather than silently dropping data.
+Previously recorded diagnostic observations are retained and deduplicated by issue/event.
+
+The generated [diagnostic-review.csv](../data/diagnostic-review.csv) and the job summary
+classify observed version/SHA-256 pairs against **unverified** compatibility reports:
+exact reported success, exact offline-only result, known version with a new hash,
+unseen version, or a hash reported under conflicting versions. Version/hash conflicts
+take precedence even over an exact self-report. UNKNOWN or a review flag does not
+prove incompatibility or identify a safe modification. The CSV is repository-side
+review metadata only; it is not embedded into the current EXE and never changes
+OS support, Windows Server restrictions, active patterns, or Apply eligibility.
+
+The 2026-11-24 comment on Issue #1 was recovered using the existing parser from its
+original public record, after the original aggregation push was rejected.
